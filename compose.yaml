@@ -1,0 +1,38 @@
+services:
+  metal:
+    image: nginx:1.28-alpine
+    ports: ["127.0.0.1:11435:80"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  download:
+    profiles: [setup]
+    image: python:3.12-slim
+    volumes:
+      - ./weights:/weights
+    command:
+      - sh
+      - -ec
+      - |
+        pip install --no-cache-dir huggingface_hub==1.8.0
+        hf download ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF \
+          Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf \
+          ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf --local-dir /weights
+
+  import:
+    profiles: [setup]
+    image: ollama/ollama:0.40.24
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+    working_dir: /work
+    volumes:
+      - ./weights:/work/weights
+      - ./Modelfile:/work/Modelfile:ro
+      - ./import.sh:/work/import.sh:ro
+    entrypoint: ["/bin/sh", "import.sh"]

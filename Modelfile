@@ -1,0 +1,5 @@
+FROM ./weights/shards
+PARAMETER num_ctx 16384
+PARAMETER use_mmap true
+PARAMETER draft_num_predict 0
+PARAMETER temperature 0.6
